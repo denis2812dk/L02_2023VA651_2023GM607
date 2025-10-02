@@ -1,0 +1,82 @@
+
+CREATE TABLE IF NOT EXISTS roles (
+  rolid           SERIAL PRIMARY KEY,
+  rol             VARCHAR(50) NOT NULL UNIQUE
+);
+
+Create TABLE IF NOT EXISTS usuarios (
+  usuarioId       SERIAL PRIMARY KEY,
+  rolId           INTEGER NOT NULL REFERENCES roles(rolid),
+  nombreUsuario   VARCHAR(50) NOT NULL UNIQUE,
+  clave           TEXT NOT NULL,       -- guarda hash, no texto plano
+  nombre          VARCHAR(100) NOT NULL,
+  apellido        VARCHAR(100) NOT NULl
+);
+
+CREATE INDEX IF NOT EXISTS idx_usuarios_rolid ON usuarios(rolid);
+
+CREATE TABLE IF NOT EXISTS publicaciones (
+  publicacionId   SERIAL PRIMARY KEY,
+  titulo          VARCHAR(200) NOT NULL,
+  descripcion     TEXT,
+  usuarioid       INTEGER NOT NULL REFERENCES usuarios(usuarioid) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_publicaciones_usuarioid ON publicaciones(usuarioid);
+
+COMMENT ON TABLE publicaciones IS 'Publicaciones creadas por usuarios';
+
+CREATE TABLE IF NOT EXISTS comentarios (
+  comentarioId   SERIAL PRIMARY KEY,
+  publicacionId   INTEGER NOT NULL REFERENCES publicaciones(publicacionid) ON DELETE CASCADE,
+  comentario      TEXT NOT NULL,
+  usuarioid       INTEGER NOT NULL REFERENCES usuarios(usuarioid) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_comentarios_publicacionid ON comentarios(publicacionid);
+CREATE INDEX IF NOT EXISTS idx_comentarios_usuarioid     ON comentarios(usuarioid);
+
+CREATE TABLE IF NOT EXISTS calificaciones (
+  calificacionId  SERIAL PRIMARY KEY,
+  publicacionId   INTEGER NOT NULL REFERENCES publicaciones(publicacionid) ON DELETE CASCADE,
+  usuarioId       INTEGER NOT NULL REFERENCES usuarios(usuarioid) ON DELETE CASCADE,
+  calificacion    INTEGER NOT NULL CHECK (calificacion BETWEEN 1 AND 5),
+  CONSTRAINT uq_calificacion_unica UNIQUE (publicacionid, usuarioid)
+);
+
+CREATE INDEX IF NOT EXISTS idx_calificaciones_publicacionid ON calificaciones(publicacionid);
+CREATE INDEX IF NOT EXISTS idx_calificaciones_usuarioid     ON calificaciones(usuarioid);
+
+INSERT INTO roles (rol) VALUES
+  ('Administrador'),
+  ('Editor'),
+  ('Autor'),
+  ('Moderador'),
+  ('Lector');
+
+INSERT INTO usuarios (rolid, nombreusuario, clave, nombre, apellido)
+VALUES
+  (1, 'admin1', 'hash1234', 'Carlos', 'Ramírez'),
+  (2, 'editor1', 'hash1234', 'Ana', 'Martínez'),
+  (3, 'autor1', 'hash1234', 'Pedro', 'López'),
+  (4, 'mod1', 'hash1234', 'Lucía', 'Fernández'),
+  (5, 'lector1', 'hash1234', 'Juan', 'Pérez')
+ON CONFLICT (nombreusuario) DO NOTHING;
+
+INSERT INTO publicaciones (titulo, descripcion, usuarioid)
+VALUES
+  ('Introducción a Node.js', 'Una guía básica sobre Node.js y Express', 3),
+  ('Novedades de PostgreSQL 15', 'Principales características de la última versión', 2),
+  ('Cómo usar React con Hooks', 'Ejemplo práctico usando useState y useEffect', 3),
+  ('Seguridad en APIs REST', 'Buenas prácticas para proteger tus endpoints', 1)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO comentarios (publicacionid, comentario, usuarioid)
+VALUES
+  (1, 'Muy útil la explicación de Node.js, gracias!', 5),
+  (1, 'Excelente post, me sirvió mucho.', 2),
+  (2, 'PostgreSQL cada vez mejora más, gran resumen.', 4),
+  (3, 'React con Hooks es lo mejor que han hecho.', 5),
+  (3, 'Podrías hacer un ejemplo más avanzado?', 2),
+  (4, 'Muy buen artículo sobre seguridad.', 5),
+  (4, 'Agrega ejemplos con JWT por favor.', 3)
+ON CONFLICT DO NOTHING;
